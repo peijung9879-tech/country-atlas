@@ -62,7 +62,12 @@ svg.dragging{cursor:grabbing}
 .note-head h2{align-items:center;justify-content:flex-start}
 .note-head .flag{width:56px;border-radius:4px}
 .tip .flag{width:22px;margin-right:6px}
-.flag.own{object-fit:contain;background:var(--surface)}
+.flag.own{aspect-ratio:auto;height:auto;object-fit:fill;background:transparent}
+.btn.sm{font-size:12px;padding:2px 10px;line-height:1.6}
+.flagcol{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.flagtxt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.flaghead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.flaginfo .flagtxt h3{margin:0}
 .chip .flag{width:18px;margin-right:6px}
 .flaginfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:8px;background:var(--bg);margin-top:10px}
 .flaginfo .flag{width:96px;border-radius:4px}
@@ -421,22 +426,42 @@ function renderFh(){
 function fit(el){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; }
 function fitAll(){ fit(noteRel); fit(noteText); }
 const flagBox=document.getElementById('flagBox');
+let flagEditing=false;
 function renderFlag(){
   flagBox.innerHTML=''; const c=byKey.get(sel); const im=flagImg(sel);
-  const txt=document.createElement('div'); const h=document.createElement('h3'); h.textContent='國旗的意思'; const p=document.createElement('p');
-  p.textContent=FLAGINFO[sel]||'這面國旗還沒有內建說明，可以把查到的意思寫在下方備註。';
-  txt.append(h,p);
-  if(customFlags[sel]) h.textContent='國旗的意思（目前顯示你上傳的圖片）';
-  if(CAN_EDIT){
-    const row=document.createElement('div'); row.className='io'; row.style.marginTop='8px';
-    const up=document.createElement('button'); up.className='btn'; up.textContent='換成自己的圖片';
-    up.onclick=()=>flagFile.click(); row.append(up);
-    if(customFlags[sel]){ const rb=document.createElement('button'); rb.className='btn'; rb.textContent='改回預設國旗'; rb.onclick=()=>setCustomFlag(sel,null); row.append(rb); }
+  const ownTxt=(notes[sel]&&notes[sel].f)||'';
+  if(!CAN_EDIT) flagEditing=false;
+  const left=document.createElement('div'); left.className='flagcol';
+  if(im){ im.alt=c.n+'國旗'; im.loading='eager'; left.append(im); }
+  const txt=document.createElement('div'); txt.className='flagtxt';
+  const head=document.createElement('div'); head.className='flaghead';
+  const h=document.createElement('h3'); h.textContent='國旗的意思'+(ownTxt||customFlags[sel]?'（自訂）':'');
+  head.append(h); txt.append(head);
+  if(!flagEditing){
+    const p=document.createElement('p');
+    p.textContent=ownTxt||FLAGINFO[sel]||(CAN_EDIT?'這面國旗還沒有說明，按「編輯」自己寫。':'這面國旗還沒有說明。');
+    txt.append(p);
+    if(CAN_EDIT){ const eb=document.createElement('button'); eb.className='btn sm'; eb.textContent='✎ 編輯'; eb.setAttribute('aria-label','編輯國旗和說明'); eb.onclick=()=>{ flagEditing=true; renderFlag(); }; head.append(eb); }
+  } else {
+    const iw=document.createElement('div'); iw.className='io';
+    const up=document.createElement('button'); up.className='btn sm'; up.textContent='換國旗圖片'; up.onclick=()=>flagFile.click(); iw.append(up);
+    if(customFlags[sel]){ const rb=document.createElement('button'); rb.className='btn sm'; rb.textContent='用預設國旗'; rb.onclick=()=>setCustomFlag(sel,null); iw.append(rb); }
+    left.append(iw);
+    const ta=document.createElement('textarea'); ta.id='flagText'; ta.className='grow'; ta.maxLength=3000;
+    ta.setAttribute('aria-label','國旗說明'); ta.placeholder='寫下這面國旗的意思';
+    ta.style.cssText='font:inherit;font-size:14px;line-height:1.7;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);min-height:90px';
+    ta.value=ownTxt||FLAGINFO[sel]||'';
+    ta.addEventListener('input',()=>fit(ta));
+    const row=document.createElement('div'); row.className='io';
+    const done=document.createElement('button'); done.className='btn sm on'; done.textContent='完成'; done.onclick=()=>{ flagEditing=false; setFlagText(sel,ta.value); };
+    const cancel=document.createElement('button'); cancel.className='btn sm'; cancel.textContent='取消'; cancel.onclick=()=>{ flagEditing=false; renderFlag(); };
+    row.append(done,cancel);
+    if(FLAGINFO[sel]){ const rt=document.createElement('button'); rt.className='btn sm'; rt.textContent='用預設說明'; rt.onclick=()=>{ ta.value=FLAGINFO[sel]; fit(ta); }; row.append(rt); }
     const m=document.createElement('span'); m.className='saved'; m.id='flagMsg'; row.append(m);
-    txt.append(row);
+    txt.append(ta,row);
+    requestAnimationFrame(()=>fit(ta));
   }
-  if(im){ im.alt=c.n+'國旗'; im.loading='eager'; flagBox.append(im); }
-  flagBox.append(txt);
+  flagBox.append(left,txt);
 }
 const flagFile=document.createElement('input'); flagFile.type='file'; flagFile.accept='image/png,image/jpeg,image/webp,image/gif,image/svg+xml'; flagFile.id='flagFile'; flagFile.hidden=true; document.body.append(flagFile);
 function shrink(file){
@@ -464,20 +489,30 @@ flagFile.addEventListener('change',async()=>{
   try{ const d=await shrink(f); setCustomFlag(k,d); }
   catch(e){ if(msg()) msg().textContent='這張圖片讀不出來，請換一張 PNG 或 JPG 試試'; }
 });
+function setFlagText(k,v){
+  if(!CAN_EDIT) return;
+  v=(v||'').trim(); if(v===(FLAGINFO[k]||'')) v='';
+  const n=notes[k]||{d:'',r:'',t:''}; n.f=v;
+  if(n.d||(n.r||'').trim()||(n.t||'').trim()||n.f) notes[k]=n; else delete notes[k];
+  save(); queueCloud(); renderSide(); if(sel===k) renderFlag();
+  const m=document.getElementById('flagMsg'); if(m) m.textContent=ref?'儲存中…':'已存在這台裝置';
+}
 function setCustomFlag(k,d){
   if(!CAN_EDIT) return;
+  const draft=document.getElementById('flagText'); const keep=draft?draft.value:null;
   if(d) customFlags[k]=d; else delete customFlags[k];
   saveFlags(); if(typeof queueFlagsCloud==='function') queueFlagsCloud();
-  renderSide(); if(sel===k){ renderNoteHead(); renderFlag(); }
+  renderSide(); if(sel===k){ renderNoteHead(); renderFlag(); const t=document.getElementById('flagText'); if(t&&keep!==null){ t.value=keep; fit(t); } }
 }
 function renderNoteFields(){ const n=notes[sel]||{}; noteWhen.value=n.d||''; noteRel.value=n.r||''; noteText.value=n.t||''; allyBadge.hidden=!ALLIES.has(sel); fitAll(); }
-function select(k){ sel=k; noteEmpty.hidden=true; noteBody.hidden=false; renderNoteHead(); renderNoteFields(); renderFlag(); renderFh(); noteSaved.textContent='打字會自動儲存'; }
+function select(k){ if(k!==sel) flagEditing=false; sel=k; noteEmpty.hidden=true; noteBody.hidden=false; renderNoteHead(); renderNoteFields(); renderFlag(); renderFh(); noteSaved.textContent='打字會自動儲存'; }
 noteToggle.onclick=()=>{ if(sel) toggle(sel); };
 function setEditable(on){ CAN_EDIT=on; if(sel) renderFlag(); [noteWhen,noteRel,noteText].forEach(el=>el.readOnly=!on); noteToggle.hidden=!on; document.getElementById('importBtn').hidden=!on; noteSaved.hidden=!on; renderSide(); }
 function onNoteInput(){
   if(!sel) return;
   const d=noteWhen.value.trim(), r=noteRel.value, t=noteText.value;
-  if(d||r.trim()||t.trim()) notes[sel]={d,r,t}; else delete notes[sel];
+  const f=(notes[sel]&&notes[sel].f)||'';
+  if(d||r.trim()||t.trim()||f) notes[sel]={d,r,t,f}; else delete notes[sel];
   save(); queueCloud(); noteSaved.textContent=ref?'儲存中…':'已存在這台裝置';
   clearTimeout(chipT); chipT=setTimeout(renderSide,800);
 }
@@ -505,7 +540,7 @@ document.getElementById('ioGo').onclick=()=>{
   if(!d||!Array.isArray(d.list)){ ioMsg.textContent='找不到國家清單，請確認是從「匯出資料」複製的'; return; }
   const before=visited.size;
   d.list.filter(k=>byKey.has(k)).forEach(k=>{visited.add(k);paint(k);});
-  if(d.notes&&typeof d.notes==='object') for(const [k,n] of Object.entries(d.notes)) if(byKey.has(k)&&n) notes[k]={d:String(n.d||''),r:String(n.r||''),t:String(n.t||'')};
+  if(d.notes&&typeof d.notes==='object') for(const [k,n] of Object.entries(d.notes)) if(byKey.has(k)&&n) notes[k]={d:String(n.d||''),r:String(n.r||''),t:String(n.t||''),f:String(n.f||'')};
   if(d.flags&&typeof d.flags==='object'){ for(const [k,v] of Object.entries(d.flags)) if(byKey.has(k)&&typeof v==='string'&&v.startsWith('data:image/')&&v.length<45000) customFlags[k]=v; saveFlags(); if(typeof queueFlagsCloud==='function') queueFlagsCloud(); }
   save(); renderSide(); queueCloud(); if(sel){ renderNoteHead(); renderNoteFields(); renderFlag(); }
   ioArea.hidden=true; ioMsg.textContent='已匯入，新增 '+(visited.size-before)+' 個國家';
@@ -524,7 +559,7 @@ let ref=null, dirty=false, writing=false, timer=null;
 function rowsForSheet(){
   const ks=new Set([...visited,...Object.keys(notes),...Object.keys(customFlags)]);
   return [...ks].filter(k=>byKey.has(k)).sort((a,b)=>byKey.get(a).n.localeCompare(byKey.get(b).n,'zh-Hant-TW-u-co-stroke'))
-    .map(k=>{const n=notes[k]||{}; return [k, byKey.get(k).n, visited.has(k), n.d||'', n.r||'', n.t||'', customFlags[k]||''];});
+    .map(k=>{const n=notes[k]||{}; return [k, byKey.get(k).n, visited.has(k), n.d||'', n.r||'', n.t||'', customFlags[k]||'', n.f||''];});
 }
 async function post(body){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
