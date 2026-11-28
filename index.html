@@ -48,6 +48,26 @@ svg.dragging{cursor:grabbing}
 .tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--line);
   padding:3px 10px;border-radius:6px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.12);transform:translate(-50%,-130%)}
 .tip small{color:var(--muted);margin-left:6px}
+.tip.rich{white-space:normal;width:250px;padding:10px 12px}
+.tip.below{transform:translate(-50%,18px)}
+.tip-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.tip-h b{font-size:14px}.tip-h .sc{font-family:var(--display);font-weight:700;font-size:16px;margin-left:auto;font-variant-numeric:tabular-nums}
+.cats{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;font-size:12px}
+.cats span:nth-child(3n+1){color:var(--muted);white-space:nowrap}
+.cats .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.cats .bar i{display:block;height:100%;border-radius:3px}
+.cats .v{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.fh .cats{flex-basis:100%;margin-top:6px;max-width:420px}
+.flag{display:inline-block;flex:none;width:1.5em;aspect-ratio:4/3;max-width:100%;border-radius:2px;box-shadow:0 0 0 1px var(--line);object-fit:cover;vertical-align:-0.2em;background:var(--line)}
+.note-head h2{align-items:center;justify-content:flex-start}
+.note-head .flag{width:56px;border-radius:4px}
+.tip .flag{width:22px;margin-right:6px}
+.chip .flag{width:18px;margin-right:6px}
+.flaginfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:8px;background:var(--bg);margin-top:10px}
+.flaginfo .flag{width:96px;border-radius:4px}
+.flaginfo h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:500}
+.flaginfo p{margin:0;font-size:14px;line-height:1.7;max-width:62ch}
+@media (max-width:480px){.flaginfo{grid-template-columns:1fr}}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
 .zoom button,.btn{font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .zoom button{width:34px;height:34px;font-size:18px;line-height:1}
@@ -185,6 +205,7 @@ input[type=search]{font:inherit;width:100%;padding:9px 12px;border:1px solid var
         <h2 id="noteTitle"></h2>
         <button class="btn" id="noteToggle"></button>
       </div>
+      <div class="flaginfo" id="flagBox"></div>
       <div class="fh" id="fhBox" style="margin-top:10px"></div>
       <div class="note" style="margin-top:10px">
         <label class="field">什麼時候認識的
@@ -208,9 +229,27 @@ input[type=search]{font:inherit;width:100%;padding:9px 12px;border:1px solid var
 <script>
 function main(DATA){
 
-const FH = {"AF":[8,"NF",1,7],"AL":[69,"PF",28,41],"DZ":[31,"NF",10,21],"AD":[93,"F",38,55],"AO":[28,"NF",10,18],"AG":[83,"F",32,51],"AR":[85,"F",35,50],"AM":[54,"PF",23,31],"AU":[94,"F",39,55],"AT":[94,"F",38,56],"AZ":[6,"NF",0,6],"BS":[90,"F",38,52],"BH":[12,"NF",2,10],"BD":[44,"PF",15,29],"BB":[94,"F",37,57],"BY":[7,"NF",1,6],"BE":[95,"F",38,57],"BZ":[87,"F",34,53],"BJ":[61,"PF",19,42],"BT":[69,"F",33,36],"BO":[69,"F",30,39],"BA":[54,"PF",17,37],"BW":[75,"F",31,44],"BR":[73,"F",30,43],"BN":[27,"NF",7,20],"BG":[74,"F",30,44],"BF":[20,"NF",2,18],"BI":[13,"NF",2,11],"CV":[92,"F",38,54],"KH":[22,"NF",4,18],"CM":[15,"NF",6,9],"CA":[97,"F",39,58],"CF":[5,"NF",1,4],"TD":[15,"NF",1,14],"CL":[95,"F",38,57],"CN":[9,"NF",-2,11],"CO":[69,"F",31,38],"KM":[41,"PF",16,25],"CG":[17,"NF",2,15],"CD":[18,"NF",4,14],"CR":[91,"F",38,53],"CI":[46,"PF",17,29],"HR":[82,"F",34,48],"CU":[9,"NF",0,9],"CY":[90,"F",38,52],"CZ":[95,"F",37,58],"DK":[97,"F",40,57],"DJ":[24,"NF",5,19],"DM":[92,"F",37,55],"DO":[67,"PF",27,40],"EC":[64,"PF",27,37],"EG":[18,"NF",6,12],"SV":[42,"PF",15,27],"GQ":[5,"NF",0,5],"ER":[3,"NF",1,2],"EE":[96,"F",39,57],"SZ":[17,"NF",1,16],"ET":[18,"NF",8,10],"FJ":[72,"F",28,44],"FI":[100,"F",40,60],"FR":[89,"F",38,51],"GA":[25,"NF",5,20],"GE":[51,"PF",19,32],"DE":[95,"F",40,55],"GH":[80,"F",35,45],"GR":[85,"F",35,50],"GD":[89,"F",37,52],"GT":[48,"PF",19,29],"GN":[28,"NF",6,22],"GW":[33,"PF",7,26],"GY":[74,"F",29,45],"HT":[22,"NF",5,17],"HN":[47,"PF",21,26],"HK":[41,"PF",9,32],"HU":[65,"PF",24,41],"IS":[95,"F",38,57],"IN":[62,"PF",31,31],"ID":[56,"PF",28,28],"IR":[10,"NF",4,6],"IQ":[31,"NF",16,15],"IE":[98,"F",40,58],"IL":[73,"F",34,39],"IT":[87,"F",35,52],"JM":[81,"F",34,47],"JP":[96,"F",40,56],"JO":[34,"PF",12,22],"KZ":[23,"NF",5,18],"KE":[49,"PF",21,28],"KI":[89,"F",36,53],"XK":[61,"PF",27,34],"KW":[30,"NF",7,23],"KG":[25,"NF",4,21],"LA":[13,"NF",2,11],"LV":[89,"F",37,52],"LB":[41,"PF",15,26],"LS":[67,"F",31,36],"LR":[65,"PF",31,34],"LY":[10,"NF",2,8],"LI":[90,"F",33,57],"LT":[90,"F",38,52],"LU":[97,"F",38,59],"MG":[50,"PF",16,34],"MW":[68,"F",30,38],"MY":[53,"PF",22,31],"MV":[41,"PF",19,22],"ML":[21,"NF",3,18],"MT":[88,"F",35,53],"MH":[93,"F",38,55],"MR":[38,"PF",15,23],"MU":[87,"F",36,51],"MX":[58,"PF",26,32],"FM":[92,"F",37,55],"MD":[60,"PF",25,35],"MC":[82,"F",25,57],"MN":[84,"F",36,48],"ME":[68,"PF",26,42],"MA":[37,"PF",13,24],"MZ":[42,"PF",13,29],"MM":[4,"NF",-2,6],"NA":[73,"F",28,45],"NR":[75,"F",32,43],"NP":[59,"PF",27,32],"NL":[97,"F",39,58],"NZ":[99,"F",40,59],"NI":[14,"NF",2,12],"NE":[27,"NF",3,24],"NG":[44,"PF",20,24],"KP":[3,"NF",0,3],"MK":[67,"PF",28,39],"X185":[75,"F",28,47],"NO":[99,"F",39,60],"OM":[24,"NF",6,18],"PK":[32,"PF",12,20],"PW":[92,"F",37,55],"PA":[82,"F",35,47],"PG":[61,"PF",22,39],"PY":[63,"PF",26,37],"PE":[66,"PF",27,39],"PH":[58,"PF",25,33],"PL":[82,"F",34,48],"PT":[96,"F",39,57],"QA":[25,"NF",7,18],"RO":[83,"F",35,48],"RU":[12,"NF",4,8],"RW":[21,"NF",7,14],"WS":[84,"F",32,52],"SM":[97,"F",39,58],"ST":[84,"F",35,49],"SA":[9,"NF",1,8],"SN":[70,"F",30,40],"RS":[53,"PF",18,35],"SC":[81,"F",35,46],"SL":[61,"PF",23,38],"SG":[48,"PF",19,29],"SK":[88,"F",35,53],"SI":[97,"F",39,58],"SB":[74,"F",27,47],"SO":[8,"NF",2,6],"X58":[47,"PF",21,26],"ZA":[81,"F",34,47],"KR":[83,"F",33,50],"SS":[0,"NF",-4,4],"ES":[91,"F",37,54],"LK":[63,"PF",29,34],"KN":[89,"F",35,54],"LC":[91,"F",38,53],"VC":[90,"F",36,54],"SD":[1,"NF",-4,5],"SR":[81,"F",35,46],"SE":[99,"F",40,59],"CH":[96,"F",39,57],"SY":[10,"NF",-2,12],"TW":[93,"F",38,55],"TJ":[5,"NF",0,5],"TZ":[28,"NF",6,22],"TH":[33,"NF",11,22],"GM":[51,"PF",22,29],"TL":[73,"F",33,40],"TG":[37,"PF",11,26],"TO":[79,"F",29,50],"TT":[83,"F",34,49],"TN":[42,"PF",11,31],"TR":[32,"NF",16,16],"TM":[1,"NF",0,1],"TV":[93,"F",37,56],"UG":[33,"NF",10,23],"UA":[51,"PF",22,29],"AE":[18,"NF",5,13],"GB":[92,"F",39,53],"US":[81,"F",32,49],"UY":[97,"F",40,57],"UZ":[12,"NF",2,10],"VU":[82,"F",32,50],"VE":[13,"NF",0,13],"VN":[20,"NF",4,16],"PS":[22,"NF",4,18],"EH":[4,"NF",-3,7],"YE":[10,"NF",1,9],"ZM":[53,"PF",22,31],"ZW":[25,"NF",8,17]};
+const FH = {"AF":[8,"NF",1,7,0,0,1,0,3,1,3],"AL":[69,"PF",28,41,9,12,7,13,8,11,9],"DZ":[31,"NF",10,21,3,4,3,5,3,6,7],"AD":[93,"F",38,55,12,15,11,14,11,15,15],"AO":[28,"NF",10,18,3,5,2,7,3,5,3],"AG":[83,"F",32,51,11,13,8,15,10,13,13],"AR":[85,"F",35,50,11,16,8,15,10,11,14],"AM":[54,"PF",23,31,7,10,6,9,8,5,9],"AU":[94,"F",39,55,12,15,12,15,11,14,15],"AT":[94,"F",38,56,12,15,11,14,12,15,15],"AZ":[6,"NF",0,6,0,2,0,1,1,0,4],"BS":[90,"F",38,52,12,16,10,15,12,12,13],"BH":[12,"NF",2,10,2,0,2,2,1,1,6],"BD":[44,"PF",15,29,3,8,4,8,6,6,9],"BB":[94,"F",37,57,12,15,10,16,12,14,15],"BY":[7,"NF",1,6,0,0,1,1,0,0,5],"BE":[95,"F",38,57,12,16,10,15,12,15,15],"BZ":[87,"F",34,53,11,14,9,16,11,13,13],"BJ":[61,"PF",19,42,4,9,6,14,9,9,10],"BT":[69,"F",33,36,12,13,9,10,6,10,10],"BO":[69,"F",30,39,11,12,7,14,9,6,10],"BA":[54,"PF",17,37,5,8,4,10,8,9,10],"BW":[75,"F",31,44,11,12,8,12,10,11,11],"BR":[73,"F",30,43,10,13,7,14,9,8,12],"BN":[27,"NF",7,20,0,3,4,6,3,5,6],"BG":[74,"F",30,44,8,14,8,12,11,9,12],"BF":[20,"NF",2,18,0,2,1,4,5,3,6],"BI":[13,"NF",2,11,1,1,0,4,1,2,4],"CV":[92,"F",38,54,12,16,10,16,11,14,13],"KH":[22,"NF",4,18,0,2,2,6,3,3,6],"CM":[15,"NF",6,9,1,3,2,4,2,0,3],"CA":[97,"F",39,58,12,16,11,15,12,15,16],"CF":[5,"NF",1,4,1,1,0,3,1,0,0],"TD":[15,"NF",1,14,0,1,0,6,4,1,3],"CL":[95,"F",38,57,12,15,11,16,12,14,15],"CN":[9,"NF",-2,11,0,0,1,1,2,2,6],"CO":[69,"F",31,38,10,13,8,13,6,8,11],"KM":[41,"PF",16,25,5,7,4,7,6,6,6],"CG":[17,"NF",2,15,0,2,0,6,2,1,6],"CD":[18,"NF",4,14,1,2,1,7,3,1,3],"CR":[91,"F",38,53,12,15,11,16,11,13,13],"CI":[46,"PF",17,29,5,8,4,9,7,6,7],"HR":[82,"F",34,48,12,14,8,12,12,11,13],"CU":[9,"NF",0,9,0,0,0,3,0,1,5],"CY":[90,"F",38,52,12,15,11,15,10,14,13],"CZ":[95,"F",37,58,12,15,10,16,12,15,15],"DK":[97,"F",40,57,12,16,12,16,12,14,15],"DJ":[24,"NF",5,19,2,3,0,6,3,4,6],"DM":[92,"F",37,55,11,16,10,15,11,14,15],"DO":[67,"PF",27,40,9,11,7,14,9,8,9],"EC":[64,"PF",27,37,10,11,6,12,9,7,9],"EG":[18,"NF",6,12,2,2,2,3,1,2,6],"SV":[42,"PF",15,27,5,8,2,9,6,3,9],"GQ":[5,"NF",0,5,0,0,0,2,0,0,3],"ER":[3,"NF",1,2,0,0,1,1,0,0,1],"EE":[96,"F",39,57,12,15,12,16,12,14,15],"SZ":[17,"NF",1,16,0,1,0,5,2,4,5],"ET":[18,"NF",8,10,4,3,3,4,2,1,3],"FJ":[72,"F",28,44,8,12,8,14,9,10,11],"FI":[100,"F",40,60,12,16,12,16,12,16,16],"FR":[89,"F",38,51,12,15,11,14,10,13,14],"GA":[25,"NF",5,20,2,3,0,8,4,3,5],"GE":[51,"PF",19,32,6,7,6,8,5,8,11],"DE":[95,"F",40,55,12,16,12,14,12,14,15],"GH":[80,"F",35,45,12,13,10,14,10,10,11],"GR":[85,"F",35,50,12,15,8,13,12,11,14],"GD":[89,"F",37,52,11,16,10,15,11,13,13],"GT":[48,"PF",19,29,6,9,4,10,6,5,8],"GN":[28,"NF",6,22,0,4,2,8,4,4,6],"GW":[33,"PF",7,26,1,5,1,10,6,5,5],"GY":[74,"F",29,45,9,12,8,15,11,9,10],"HT":[22,"NF",5,17,1,2,2,7,4,3,3],"HN":[47,"PF",21,26,7,9,5,9,5,4,8],"HK":[41,"PF",9,32,0,4,5,6,3,10,13],"HU":[65,"PF",24,41,7,11,6,10,8,10,13],"IS":[95,"F",38,57,12,15,11,15,12,15,15],"IN":[62,"PF",31,31,11,11,9,8,7,7,9],"ID":[56,"PF",28,28,11,11,6,9,6,5,8],"IR":[10,"NF",4,6,2,2,0,0,1,1,4],"IQ":[31,"NF",16,15,8,7,2,4,5,1,5],"IE":[98,"F",40,58,12,16,12,16,12,14,16],"IL":[73,"F",34,39,12,13,9,12,9,8,10],"IT":[87,"F",35,52,12,14,9,14,11,13,14],"JM":[81,"F",34,47,11,14,9,15,11,10,11],"JP":[96,"F",40,56,12,16,12,15,12,15,14],"JO":[34,"PF",12,22,3,6,3,6,2,7,7],"KZ":[23,"NF",5,18,1,3,1,4,2,4,8],"KE":[49,"PF",21,28,8,8,5,9,6,6,7],"KI":[89,"F",36,53,11,15,10,16,12,12,13],"XK":[61,"PF",27,34,9,13,5,10,8,8,8],"KW":[30,"NF",7,23,0,4,3,6,5,7,5],"KG":[25,"NF",4,21,2,3,0,8,4,2,7],"LA":[13,"NF",2,11,0,0,2,3,0,2,6],"LV":[89,"F",37,52,12,15,10,14,12,11,15],"LB":[41,"PF",15,26,6,8,1,10,7,3,6],"LS":[67,"F",31,36,11,13,7,12,7,8,9],"LR":[65,"PF",31,34,11,13,7,11,8,6,9],"LY":[10,"NF",2,8,1,1,0,3,3,0,2],"LI":[90,"F",33,57,10,13,10,15,12,14,16],"LT":[90,"F",38,52,12,16,10,15,11,12,14],"LU":[97,"F",38,59,12,16,10,16,12,15,16],"MG":[50,"PF",16,34,4,7,5,11,8,7,8],"MW":[68,"F",30,38,10,13,7,13,8,9,8],"MY":[53,"PF",22,31,6,10,6,8,6,8,9],"MV":[41,"PF",19,22,7,7,5,3,5,7,7],"ML":[21,"NF",3,18,0,1,2,7,4,3,4],"MT":[88,"F",35,53,12,14,9,14,12,13,14],"MH":[93,"F",38,55,12,16,10,16,11,15,13],"MR":[38,"PF",15,23,6,5,4,8,5,5,5],"MU":[87,"F",36,51,11,15,10,14,12,13,12],"MX":[58,"PF",26,32,9,12,5,12,7,4,9],"FM":[92,"F",37,55,12,15,10,16,11,15,13],"MD":[60,"PF",25,35,8,12,5,12,8,6,9],"MC":[82,"F",25,57,8,9,8,16,12,14,15],"MN":[84,"F",36,48,11,16,9,14,11,11,12],"ME":[68,"PF",26,42,8,12,6,12,9,10,11],"MA":[37,"PF",13,24,5,5,3,7,5,5,7],"MZ":[42,"PF",13,29,3,6,4,9,4,7,9],"MM":[4,"NF",-2,6,0,1,1,3,1,0,2],"NA":[73,"F",28,45,9,12,7,13,11,11,10],"NR":[75,"F",32,43,11,14,7,13,9,9,12],"NP":[59,"PF",27,32,10,11,6,10,6,8,8],"NL":[97,"F",39,58,12,16,11,16,12,15,15],"NZ":[99,"F",40,59,12,16,12,16,12,15,16],"NI":[14,"NF",2,12,0,1,1,2,2,2,6],"NE":[27,"NF",3,24,0,1,2,8,5,5,6],"NG":[44,"PF",20,24,6,9,5,9,7,4,4],"KP":[3,"NF",0,3,0,0,0,0,0,0,3],"MK":[67,"PF",28,39,9,12,7,12,8,9,10],"X185":[75,"F",28,47,10,12,6,12,11,13,11],"NO":[99,"F",39,60,12,16,11,16,12,16,16],"OM":[24,"NF",6,18,2,2,2,5,4,4,5],"PK":[32,"PF",12,20,3,5,4,6,5,3,6],"PW":[92,"F",37,55,12,15,10,16,11,15,13],"PA":[82,"F",35,47,12,15,8,15,10,10,12],"PG":[61,"PF",22,39,6,13,3,14,10,7,8],"PY":[63,"PF",26,37,9,11,6,12,8,7,10],"PE":[66,"PF",27,39,10,12,5,15,7,8,9],"PH":[58,"PF",25,33,9,10,6,11,7,5,10],"PL":[82,"F",34,48,9,16,9,13,10,11,14],"PT":[96,"F",39,57,12,16,11,16,12,14,15],"QA":[25,"NF",7,18,2,2,3,7,2,5,4],"RO":[83,"F",35,48,12,14,9,13,11,12,12],"RU":[12,"NF",4,8,0,3,1,1,2,1,4],"RW":[21,"NF",7,14,2,2,3,3,2,3,6],"WS":[84,"F",32,52,9,14,9,14,12,14,12],"SM":[97,"F",39,58,12,15,12,15,12,15,16],"ST":[84,"F",35,49,11,15,9,15,11,12,11],"SA":[9,"NF",1,8,0,0,1,2,0,3,3],"SN":[70,"F",30,40,10,12,8,13,8,8,11],"RS":[53,"PF",18,35,5,9,4,10,6,8,11],"SC":[81,"F",35,46,12,14,9,14,9,11,12],"SL":[61,"PF",23,38,7,11,5,12,7,9,10],"SG":[48,"PF",19,29,4,8,7,7,3,7,12],"SK":[88,"F",35,53,12,15,8,15,12,12,14],"SI":[97,"F",39,58,12,16,11,16,12,15,15],"SB":[74,"F",27,47,9,12,6,14,10,11,12],"SO":[8,"NF",2,6,0,2,0,3,3,0,0],"X58":[47,"PF",21,26,6,10,5,8,5,7,6],"ZA":[81,"F",34,47,12,14,8,15,12,10,10],"KR":[83,"F",33,50,11,13,9,14,11,12,13],"SS":[0,"NF",-4,4,0,0,0,2,2,0,0],"ES":[91,"F",37,54,12,16,9,14,11,14,15],"LK":[63,"PF",29,34,11,12,7,10,9,7,8],"KN":[89,"F",35,54,10,15,10,16,12,13,13],"LC":[91,"F",38,53,11,16,11,15,12,12,14],"VC":[90,"F",36,54,11,15,10,15,12,13,14],"SD":[1,"NF",-4,5,0,0,0,3,1,0,1],"SR":[81,"F",35,46,12,14,9,15,11,9,11],"SE":[99,"F",40,59,12,16,12,16,12,15,16],"CH":[96,"F",39,57,12,15,12,15,12,15,15],"SY":[10,"NF",-2,12,0,0,0,6,2,1,3],"TW":[93,"F",38,55,12,15,11,16,11,14,14],"TJ":[5,"NF",0,5,0,0,0,0,1,0,4],"TZ":[28,"NF",6,22,0,2,4,6,4,4,8],"TH":[33,"NF",11,22,3,5,3,6,3,4,9],"GM":[51,"PF",22,29,8,9,5,9,6,7,7],"TL":[73,"F",33,40,11,14,8,14,9,8,9],"TG":[37,"PF",11,26,1,6,4,8,5,6,7],"TO":[79,"F",29,50,9,14,6,14,11,12,13],"TT":[83,"F",34,49,11,14,9,16,11,9,13],"TN":[42,"PF",11,31,2,6,3,9,7,5,10],"TR":[32,"NF",16,16,5,7,4,5,3,3,5],"TM":[1,"NF",0,1,0,0,0,0,0,0,1],"TV":[93,"F",37,56,12,15,10,16,12,15,13],"UG":[33,"NF",10,23,3,4,3,8,4,4,7],"UA":[51,"PF",22,29,7,11,4,9,7,4,9],"AE":[18,"NF",5,13,1,2,2,4,2,3,4],"GB":[92,"F",39,53,12,16,11,14,11,13,15],"US":[81,"F",32,49,11,14,7,13,11,11,14],"UY":[97,"F",40,57,12,16,12,16,12,14,15],"UZ":[12,"NF",2,10,1,0,1,4,1,1,4],"VU":[82,"F",32,50,10,15,7,15,11,13,11],"VE":[13,"NF",0,13,0,0,0,5,2,1,5],"VN":[20,"NF",4,16,0,1,3,3,1,4,8],"PS":[22,"NF",4,18,1,4,2,6,4,3,5],"EH":[4,"NF",-3,7,0,0,0,3,0,0,4],"YE":[10,"NF",1,9,0,1,0,2,3,2,2],"ZM":[53,"PF",22,31,6,10,6,8,7,8,8],"ZW":[25,"NF",8,17,3,2,3,7,3,2,5]};
+const FLAG_BASE = 'https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/';
+const FLAGINFO = {"TW":"青天白日滿地紅。紅、藍、白三色象徵自由、平等、博愛，也對應三民主義的民族、民權、民生；白日的 12 道光芒代表一天 12 個時辰、一年 12 個月，寓意自強不息。","BZ":"藍底上下有紅條，中央白色圓盤是國徽：兩名伐木工人（梅斯蒂索人和克里奧人）拿著斧頭和船槳，背後是桃花心木和帆船，訴說靠伐木起家的歷史。拉丁文格言「Sub Umbra Floreo」意思是「在樹蔭下繁榮」，外圈 50 片葉子紀念 1950 年獨立運動開始。藍、紅分別是兩大政黨的顏色，紅條在 1981 年獨立時加上。","GT":"天藍、白、天藍三直條。藍色代表太平洋和加勒比海兩片大洋，也代表天空；白色代表和平與純潔。中央國徽有國鳥格查爾鳥（象徵自由，據說被抓會絕食而死），卷軸上寫著 1821 年 9 月 15 日獨立日，加上交叉的步槍、劍和月桂枝。","SV":"藍、白、藍三橫條。藍色代表兩片大洋，白色代表和平。國徽是一個三角形，裡面有五座火山，代表當年中美洲聯邦的五個成員國，上方有象徵自由的弗里吉亞帽和彩虹，外圈寫著獨立日和格言「上帝、團結、自由」。","HN":"藍、白、藍三橫條，中間五顆藍星。藍色代表加勒比海和太平洋，白色代表兩洋之間的土地與和平。五顆星代表中美洲聯邦的五個前成員國（宏都拉斯、瓜地馬拉、薩爾瓦多、尼加拉瓜、哥斯大黎加），寄託重新統一的願望。","LT":"黃、綠、紅三橫條。黃色代表太陽和繁榮，綠色代表森林、希望與自由，紅色代表為國家流的血與勇氣。另有一面歷史國旗是紅底上的白色騎士「維提斯」，源自中世紀立陶宛大公國。","PA":"四格旗：左上白底藍星、右上紅、左下藍、右下白底紅星。藍色和紅色分別代表當年的保守黨和自由黨，白色代表兩黨之間的和平；藍星象徵誠實與公民美德，紅星象徵權威與法律。","PY":"紅、白、藍三橫條，是世界上少數正反面圖案不同的國旗：正面是國徽（星星和棕櫚枝），背面是財政印章（獅子守護自由帽，寫著「和平與正義」）。紅色代表勇氣與愛國，白色代表和平，藍色代表自由。","HT":"藍上紅下兩橫條，中間有國徽。源自法國三色旗：1803 年獨立領袖德薩林據說把法國國旗中的白色撕掉，代表擺脫法國殖民；藍紅兩色象徵黑人和混血族群團結。國徽有棕櫚樹、自由帽和大砲，格言是「團結就是力量」。","KN":"綠、紅兩個三角形，中間被一條鑲黃邊的黑色斜帶分開，黑帶上有兩顆白星。綠色代表肥沃土地，紅色代表反抗奴隸制和殖民的奮鬥，黑色代表非洲傳承，黃色代表陽光，兩顆星象徵希望與自由。","LC":"藍底中央有黃、黑、白組成的三角形，造型是島上著名的雙峰火山「皮通山」。藍色代表大西洋和加勒比海，黃色代表陽光，黑白兩色象徵黑人與白人和諧共處。","VC":"藍、黃、綠三直條，中間三顆綠色菱形排成英文字母 V，代表「安地列斯群島的寶石」。藍色代表天空和海洋，黃色代表陽光和溫暖，綠色代表豐富的植物。","MH":"藍底上有一道由左下往右上逐漸變寬的橘白斜帶，左上有一顆 24 角白星。藍色代表太平洋，橘色和白色分別代表兩條島鏈（橘色象徵勇氣，白色象徵和平），斜帶往上變寬象徵國家的成長；星星的 24 個角代表 24 個行政區，其中 4 個較長的角組成十字，代表基督教信仰。","PW":"淺藍底上有一顆偏左的黃色圓月。藍色代表太平洋，也象徵外國統治結束；滿月代表和平、愛與寧靜，也是傳統上捕魚、種植和收成的最佳時機。","TV":"淺藍底，左上角是英國國旗，右邊九顆黃星照實際位置排成國土的地圖，代表吐瓦魯的九個環礁和島嶼。","SZ":"藍、黃、深紅、黃、藍橫條，中間是黑白相間的恩古尼族盾牌，配上兩支長矛和掛著鳥羽的權杖。紅色代表過去的戰役，藍色代表和平，黃色代表資源；盾牌象徵保護國家，黑白兩色象徵不同族群和平共處。","VA":"黃、白兩直條，白色那半有交叉的金、銀兩把鑰匙和教宗冠冕。鑰匙代表耶穌交給聖彼得的「天國之鑰」，金鑰匙象徵天上的權柄，銀鑰匙象徵地上的權柄。","US":"13 道紅白條紋代表最初獨立的 13 個殖民地，50 顆星代表現在的 50 個州。依照美國國璽的解釋，紅色象徵勇敢，白色象徵純潔，藍色象徵警惕與正義。","JP":"白底中央一個紅色圓形，稱為「日之丸」，代表太陽，呼應日本「日出之國」的名稱。","CN":"五星紅旗。紅色象徵革命；大星代表中國共產黨，四顆小星依官方說法代表工人、農民、小資產階級和民族資產階級，環繞大星象徵在共產黨領導下團結。","GB":"俗稱「米字旗」，由三個十字疊合而成：英格蘭的聖喬治紅十字、蘇格蘭的聖安德魯白色斜十字、愛爾蘭的聖派翠克紅色斜十字。威爾斯因為當時已併入英格蘭，所以沒有出現在旗上。","KR":"太極旗。白底代表純潔與和平，中央紅藍太極代表陰陽調和，四角的四個卦（乾、坤、坎、離）分別代表天、地、水、火。","UA":"藍上黃下兩橫條，常被解釋為藍天下的金黃麥田，代表烏克蘭是歐洲的大糧倉。","LV":"胭脂紅底中間一條細白橫帶。傳說一位受傷的領袖被白布包著，布兩側被鮮血染紅，紅色代表為自由流的血，白色代表誠實與信任。","EE":"藍、黑、白三橫條。藍色代表天空、湖泊與忠誠，黑色代表肥沃的土地和過去的苦難，白色代表對自由和光明未來的追求。","CZ":"上白下紅，左側一個藍色三角形。白色和紅色來自波希米亞的傳統紋章顏色，藍色三角形則代表摩拉維亞地區。","NI":"藍、白、藍三橫條，中央國徽是三角形裡有五座火山、自由帽和彩虹。藍色代表兩片大洋，白色代表國土與和平，五座火山代表中美洲聯邦的五個前成員國。","CR":"藍、白、紅、白、藍五條橫條，中間紅色最寬。1848 年參考法國三色旗設計：藍色代表天空與機會，白色代表和平與智慧，紅色代表為自由流的血與人民的熱情。","EC":"黃、藍、紅三橫條，黃色佔一半寬。黃色代表豐富的資源和陽光，藍色代表天空和海洋，紅色代表為獨立流的血。中央國徽上有安地斯神鷹和欽博拉索火山。","MX":"綠、白、紅三直條，中央是老鷹站在仙人掌上咬著蛇。這來自阿茲特克人的傳說：神諭說看到這個景象的地方就是建都之地，那裡就是今天的墨西哥城。"};
+function flagImg(k){
+  if(k.startsWith('X')&&k!=='XK') return null;
+  const im=document.createElement('img'); im.className='flag'; im.alt=''; im.loading='lazy'; im.decoding='async';
+  im.src=FLAG_BASE+k.toLowerCase()+'.svg'; im.onerror=()=>im.remove(); return im;
+}
 const ST={F:'自由',PF:'部分自由',NF:'不自由'};
 const bucket=t=>Math.min(9,Math.floor(t/10));
+const CATS=[['選舉過程',12],['政治多元',16],['政府運作',12],['言論信仰',16],['集會結社',12],['法治',16],['個人權利',16]];
+function catsEl(f){
+  const g=document.createElement('div'); g.className='cats';
+  CATS.forEach(([lab,max],i)=>{ const v=f[4+i];
+    const a=document.createElement('span'); a.textContent=lab;
+    const bar=document.createElement('span'); bar.className='bar'; const fill=document.createElement('i');
+    const pct=Math.max(0,v)/max; fill.style.width=(pct*100)+'%'; fill.style.background='var(--s'+Math.min(9,Math.floor(pct*10))+')'; bar.append(fill);
+    const c=document.createElement('span'); c.className='v'; c.textContent=v+'/'+max;
+    g.append(a,bar,c); });
+  return g;
+}
 const KEY='footprint-map-v1';
 const NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('map'), gC=document.getElementById('countries'), gD=document.getElementById('dots');
@@ -289,9 +328,22 @@ function showTip(e){
   if(e.pointerType==='touch'&&!ptrs.size){tip.hidden=true;return;}
   const t=e.target, k=t.dataset&&t.dataset.k;
   if(!k){tip.hidden=true;return;}
-  const c=byKey.get(k), r=box.getBoundingClientRect();
-  tip.innerHTML=''; tip.append(c.n); const s=document.createElement('small'); const f=FH[k]; s.textContent=(f&&box.classList.contains('mode-fh')?'民主 '+f[0]+' · ':'')+(visited.has(k)?'✓ 認識過':'點一下標記')+(notes[k]?' ✎':''); tip.append(s);
-  tip.style.left=(e.clientX-r.left)+'px'; tip.style.top=(e.clientY-r.top)+'px'; tip.hidden=false;
+  const c=byKey.get(k), r=box.getBoundingClientRect(), f=FH[k];
+  const rich=!!(f&&box.classList.contains('mode-fh'));
+  tip.innerHTML=''; tip.classList.toggle('rich',rich);
+  if(rich){
+    const h=document.createElement('div'); h.className='tip-h';
+    const n=document.createElement('b'); const tf=flagImg(k); if(tf) n.append(tf); n.append(c.n);
+    const st=document.createElement('small'); st.textContent=(ST[f[1]]||f[1])+(visited.has(k)?' · ✓ 認識過':'');
+    const sc=document.createElement('span'); sc.className='sc'; sc.textContent=f[0];
+    h.append(n,st,sc); tip.append(h,catsEl(f));
+  } else {
+    const tf=flagImg(k); if(tf) tip.append(tf); tip.append(c.n); const s=document.createElement('small'); s.textContent=(visited.has(k)?'✓ 認識過':'點一下標記')+(notes[k]?' ✎':''); tip.append(s);
+  }
+  let x=e.clientX-r.left, y=e.clientY-r.top;
+  if(rich){ x=Math.min(Math.max(x,135),r.width-135); }
+  tip.classList.toggle('below', rich && y<190);
+  tip.style.left=x+'px'; tip.style.top=y+'px'; tip.hidden=false;
 }
 
 /* ---- side panels ---- */
@@ -323,7 +375,7 @@ function renderSide(){
   const list=[...visited].map(k=>byKey.get(k)).filter(Boolean).sort((a,b)=>a.n.localeCompare(b.n,'zh-Hant-TW-u-co-stroke'));
   for(const c of list){
     const sp=document.createElement('span');sp.className='chip';
-    const go=document.createElement('button');go.className='go';go.textContent=c.n;go.title='在地圖上顯示並寫備註';go.onclick=()=>{focus(c.k);select(c.k);};
+    const go=document.createElement('button');go.className='go';const gf=flagImg(c.k); if(gf) go.append(gf); go.append(c.n);go.title='在地圖上顯示並寫備註';go.onclick=()=>{focus(c.k);select(c.k);};
     if(notes[c.k]) sp.classList.add('has-note');
     const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','移除'+c.n);x.onclick=()=>toggle(c.k);
     if(CAN_EDIT) sp.append(go,x); else sp.append(go);chips.appendChild(sp);
@@ -347,7 +399,7 @@ const noteRel=document.getElementById('noteRel'), allyBadge=document.getElementB
 const ALLIES=new Set(['BZ','GT','HT','PY','KN','LC','VC','MH','PW','TV','SZ','VA']);
 const noteTitle=document.getElementById('noteTitle'), noteToggle=document.getElementById('noteToggle');
 function renderNoteHead(){
-  const c=byKey.get(sel); noteTitle.textContent=c.n; const en=document.createElement('span');en.className='en';en.textContent=c.e;noteTitle.append(en);
+  const c=byKey.get(sel); noteTitle.textContent=''; const fi=flagImg(sel); if(fi){ fi.alt=c.n+'國旗'; noteTitle.append(fi); } noteTitle.append(c.n); const en=document.createElement('span');en.className='en';en.textContent=c.e;noteTitle.append(en);
   const on=visited.has(sel); noteToggle.textContent=on?'✓ 認識過':'標記認識過'; noteToggle.classList.toggle('on',on);
 }
 const fhBox=document.getElementById('fhBox');
@@ -359,12 +411,21 @@ function renderFh(){
   const st=document.createElement('span');st.className='st';st.textContent=ST[f[1]]||f[1];st.style.background='var(--s'+bucket(f[0])+')';
   if(bucket(f[0])>=4&&bucket(f[0])<=6) st.style.color='#1b2430';
   const d=document.createElement('small');d.textContent='政治權利 '+f[2]+'/40 · 公民自由 '+f[3]+'/60 · 自由之家 2026';
-  fhBox.append(lab,b,st,d);
+  fhBox.append(lab,b,st,d,catsEl(f));
 }
 function fit(el){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; }
 function fitAll(){ fit(noteRel); fit(noteText); }
+const flagBox=document.getElementById('flagBox');
+function renderFlag(){
+  flagBox.innerHTML=''; const c=byKey.get(sel); const im=flagImg(sel);
+  const txt=document.createElement('div'); const h=document.createElement('h3'); h.textContent='國旗的意思'; const p=document.createElement('p');
+  p.textContent=FLAGINFO[sel]||'這面國旗還沒有內建說明，可以把查到的意思寫在下方備註。';
+  txt.append(h,p);
+  if(im){ im.alt=c.n+'國旗'; im.loading='eager'; flagBox.append(im); }
+  flagBox.append(txt);
+}
 function renderNoteFields(){ const n=notes[sel]||{}; noteWhen.value=n.d||''; noteRel.value=n.r||''; noteText.value=n.t||''; allyBadge.hidden=!ALLIES.has(sel); fitAll(); }
-function select(k){ sel=k; noteEmpty.hidden=true; noteBody.hidden=false; renderNoteHead(); renderNoteFields(); renderFh(); noteSaved.textContent='打字會自動儲存'; }
+function select(k){ sel=k; noteEmpty.hidden=true; noteBody.hidden=false; renderNoteHead(); renderNoteFields(); renderFlag(); renderFh(); noteSaved.textContent='打字會自動儲存'; }
 noteToggle.onclick=()=>{ if(sel) toggle(sel); };
 function setEditable(on){ CAN_EDIT=on; [noteWhen,noteRel,noteText].forEach(el=>el.readOnly=!on); noteToggle.hidden=!on; document.getElementById('importBtn').hidden=!on; noteSaved.hidden=!on; renderSide(); }
 function onNoteInput(){
